@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main, master ]
 
+permissions:
+  contents: write
+
 jobs:
   build-android-3d:
     runs-on: ubuntu-latest
@@ -57,3 +60,13 @@ jobs:
         with:
           name: corte-exato-3d-android-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publicar APK direto na aba Releases (1 toque no celular!)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk corte-exato-3d.apk
+          gh release delete v1.0.0-test --yes --cleanup-tag || true
+          gh release create v1.0.0-test corte-exato-3d.apk \
+            --title "Corte Exato 3D — APK de Teste" \
+            --notes "Baixe e toque em **corte-exato-3d.apk** no celular Android para instalar (sem precisar extrair zip!)."
