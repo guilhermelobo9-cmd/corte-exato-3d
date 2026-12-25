@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg3d" cx="50%" cy="38%" r="76%">
+      <stop offset="0%" stop-color="#0d3b31"/>
+      <stop offset="55%" stop-color="#08241e"/>
+      <stop offset="100%" stop-color="#041411"/>
+    </radialGradient>
+    <radialGradient id="rim3d" cx="50%" cy="48%" r="52%">
+      <stop offset="0%" stop-color="#facc15" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#22c55e" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="kiwiSkin" cx="35%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#9a6434"/>
+      <stop offset="100%" stop-color="#4e2d13"/>
+    </radialGradient>
+    <radialGradient id="kiwiPulp" cx="44%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#bef264"/>
+      <stop offset="68%" stop-color="#65a30d"/>
+      <stop offset="100%" stop-color="#3f6212"/>
+    </radialGradient>
+    <linearGradient id="blade3d" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f5d4" stop-opacity="0"/>
+      <stop offset="30%" stop-color="#fef08a" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="70%" stop-color="#00f5d4" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#00f5d4" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="badge3d" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffd166"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <clipPath id="kL"><polygon points="0,0 292,0 218,512 0,512"/></clipPath>
+    <clipPath id="kR"><polygon points="292,0 512,0 512,512 218,512"/></clipPath>
+    <filter id="sh3" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#000" flood-opacity="0.52"/>
+    </filter>
+    <filter id="gl3" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg3d)"/>
+  <circle cx="256" cy="248" r="230" fill="url(#rim3d)"/>
+
+  <!-- Kiwi 3D dividido -->
+  <g clip-path="url(#kL)" transform="translate(-14, -8)" filter="url(#sh3)">
+    <circle cx="256" cy="252" r="166" fill="url(#kiwiSkin)"/>
+    <circle cx="256" cy="252" r="146" fill="url(#kiwiPulp)"/>
+    <ellipse cx="256" cy="252" rx="54" ry="60" fill="#fef9c3"/>
+    <g fill="#1c1917">
+      <ellipse cx="206" cy="186" rx="6" ry="10" transform="rotate(-38 206 186)"/>
+      <ellipse cx="176" cy="236" rx="6" ry="10" transform="rotate(-76 176 236)"/>
+      <ellipse cx="182" cy="296" rx="6" ry="10" transform="rotate(-118 182 296)"/>
+      <ellipse cx="220" cy="338" rx="6" ry="10" transform="rotate(-154 220 338)"/>
+    </g>
+    <ellipse cx="198" cy="176" rx="48" ry="22" transform="rotate(-32 198 176)" fill="#fff" fill-opacity="0.22"/>
+  </g>
+
+  <g clip-path="url(#kR)" transform="translate(14, 8)" filter="url(#sh3)">
+    <circle cx="256" cy="252" r="166" fill="url(#kiwiSkin)"/>
+    <circle cx="256" cy="252" r="146" fill="url(#kiwiPulp)"/>
+    <ellipse cx="256" cy="252" rx="54" ry="60" fill="#fef9c3"/>
+    <g fill="#1c1917">
+      <ellipse cx="304" cy="178" rx="6" ry="10" transform="rotate(34 304 178)"/>
+      <ellipse cx="334" cy="228" rx="6" ry="10" transform="rotate(72 334 228)"/>
+      <ellipse cx="332" cy="288" rx="6" ry="10" transform="rotate(114 332 288)"/>
+      <ellipse cx="294" cy="332" rx="6" ry="10" transform="rotate(148 294 332)"/>
+    </g>
+  </g>
+
+  <!-- Corte luminoso -->
+  <g filter="url(#gl3)">
+    <line x1="292" y1="26" x2="218" y2="486" stroke="url(#blade3d)" stroke-width="14" stroke-linecap="round"/>
+  </g>
+  <line x1="292" y1="26" x2="218" y2="486" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>
+
+  <!-- Selo 3D metálico (diferencia clara do ícone 2D!) -->
+  <g transform="translate(344, 368)" filter="url(#sh3)">
+    <rect x="0" y="0" width="122" height="68" rx="22" fill="url(#badge3d)" stroke="#fff" stroke-width="4"/>
+    <text x="61" y="47" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="40" fill="#10241c">3D</text>
+  </g>
+</svg>
