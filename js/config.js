@@ -4,10 +4,10 @@ window.CORTE_EXATO_3D_CONFIG = {
   SUPABASE_ANON_KEY: '',
   SCORES_TABLE: 'daily_scores_3d',
 
-  // Google AdMob (@capacitor-community/admob no Android) — IDs OFICIAIS de teste do Google.
+  // Google AdMob (@capacitor-community/admob no Android).
   ADMOB_ENABLED: true,
-  ADMOB_IS_TESTING: true,
-  ADMOB_REWARDED_ID: 'ca-app-pub-3940256099942544/5224354917',
+  ADMOB_IS_TESTING: false,
+  ADMOB_REWARDED_ID: 'ca-app-pub-8881455904826231/5897092727',
   ADMOB_INTERSTITIAL_ID: 'ca-app-pub-3940256099942544/1033173712',
   ADMOB_ENABLE_INTERSTITIAL: false,
   ADMOB_INTERSTITIAL_EVERY: 3,
