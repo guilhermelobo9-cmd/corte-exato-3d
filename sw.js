@@ -1,4 +1,4 @@
-const CACHE_NAME = 'corte-exato-3d-v13';
+const CACHE_NAME = 'corte-exato-3d-v14';
 const ASSETS = [
   './',
   './index.html',

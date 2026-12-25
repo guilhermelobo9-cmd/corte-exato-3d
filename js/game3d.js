@@ -79,13 +79,15 @@
     // FX 2D + input + bokeh suave de estúdio
     let dragging = false, dragStart = null, dragCurr = null, hasSlicedOnce = false;
     let trail = [], particles = [], rings = [], floaters = [];
-    const bokeh = Array.from({ length: 14 }, (_, i) => ({
+    const bokeh = Array.from({ length: 7 }, (_, i) => ({
       x: Math.random(),
       y: Math.random(),
-      r: 14 + (i % 5) * 11,
-      sp: 0.008 + Math.random() * 0.014,
+      r: 14 + (i % 4) * 10,
+      sp: 0.008 + Math.random() * 0.012,
       phase: Math.random() * Math.PI * 2,
     }));
+    // Auto-FPS governor para manter 60fps liso em celulares intermediários!
+    let fpsAccum = 0, fpsFrames = 0;
     // Vitrine automática variada na tela inicial (frutas + queijo + sushi + sabonete + bolo + ouro + rubi + arco-íris!)
     const showcaseIds = [0, 8, 10, 12, 13, 11, 14, 15, 2, 6];
     let showcaseIdx = 0, showcaseTimer = 0, showcasePop = 1.0;
@@ -540,19 +542,16 @@
       // Camada 2D FX transparente por cima
       fxCtx.clearRect(0, 0, width, height);
 
-      // Bokeh suave de estúdio flutuando no fundo (profundidade fotográfica!)
+      // Bokeh leve (sem createRadialGradient por frame e discreto no Dark Mode!)
       fxCtx.save();
-      const bokehCol = theme.id === 'neon'
-        ? 'rgba(0, 245, 212, 0.08)'
-        : (theme.id === 'gold' ? 'rgba(255, 209, 102, 0.09)' : 'rgba(255, 255, 255, 0.34)');
-      fxCtx.fillStyle = bokehCol;
+      fxCtx.fillStyle = a11y.darkMode
+        ? 'rgba(255, 255, 255, 0.032)'
+        : (theme.id === 'neon'
+          ? 'rgba(0, 245, 212, 0.045)'
+          : (theme.id === 'gold' ? 'rgba(255, 209, 102, 0.055)' : 'rgba(255, 255, 255, 0.1)'));
       for (const b of bokeh) {
         const bx = ((b.x + Math.sin(elapsedTotal * 0.25 + b.phase) * 0.03) % 1) * width;
         const by = (((b.y - elapsedTotal * b.sp) % 1) + 1) % 1 * height;
-        const g = fxCtx.createRadialGradient(bx, by, 1, bx, by, b.r);
-        g.addColorStop(0, bokehCol);
-        g.addColorStop(1, 'rgba(255,255,255,0)');
-        fxCtx.fillStyle = g;
         fxCtx.beginPath(); fxCtx.arc(bx, by, b.r, 0, Math.PI * 2); fxCtx.fill();
       }
       fxCtx.restore();
@@ -762,8 +761,19 @@
 
     function loop(now) {
       if (!lastTime) lastTime = now;
-      const dt = (now - lastTime) / 1000; lastTime = now;
-      update(dt); draw();
+      const raw = (now - lastTime) / 1000; lastTime = now;
+      // Auto-ajusta resolução WebGL se o celular cair abaixo de ~35fps
+      if (renderer && renderer.setQuality && phase !== 'paused' && raw < 0.25) {
+        fpsAccum += raw; fpsFrames++;
+        if (fpsFrames >= 24) {
+          const avgMs = (fpsAccum / fpsFrames) * 1000;
+          const q = renderer.getQuality();
+          if (avgMs > 30 && q > 0.72) renderer.setQuality(q - 0.1);
+          else if (avgMs < 18 && q < 1.0) renderer.setQuality(q + 0.08);
+          fpsAccum = 0; fpsFrames = 0;
+        }
+      }
+      update(raw); draw();
       rafId = requestAnimationFrame(loop);
     }
 
