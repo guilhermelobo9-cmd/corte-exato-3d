@@ -1,0 +1,19 @@
+{
+  "name": "Corte Exato 3D — Frutas 50/50",
+  "short_name": "Corte Exato 3D",
+  "description": "Fatie frutas 3D realistas exatamente em 50% / 50% de volume!",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF6EB",
+  "theme_color": "#FFF6EB",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
