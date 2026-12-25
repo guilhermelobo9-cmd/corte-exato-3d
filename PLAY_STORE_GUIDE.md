@@ -1,6 +1,6 @@
 # Corte Exato 3D — Guia Android & Google Play Store
 
-Edição **3D WebGL (SDF/raymarching)** independente da versão 2D, com `appId` próprio (`com.seuprojeto.corteexato3d`), ranking separado (`daily_scores_3d`), ícone e banner exclusivos.
+Edição **3D WebGL (SDF/raymarching)** independente da versão 2D, com `appId` próprio (`com.guilhermelobo.corteexato3d`), ranking separado (`daily_scores_3d`), ícone e banner exclusivos.
 
 ## 1. Gerar APK de teste na nuvem (GitHub Actions — sem Android Studio)
 1. Suba esta pasta para um repositório próprio no GitHub.
@@ -8,7 +8,7 @@ Edição **3D WebGL (SDF/raymarching)** independente da versão 2D, com `appId` 
 3. Baixe `app-debug.apk` na aba **Actions** e instale no Android.
 
 ## 2. Gerar `.aab` oficial para a Google Play Store (Capacitor + Android Studio)
-1. Troque `appId` em `capacitor.config.json`.
+1. Confirme o `appId` `com.guilhermelobo.corteexato3d` em `capacitor.config.json`.
 2. Instale e sincronize:
    ```bash
    npm install
@@ -27,5 +27,5 @@ Edição **3D WebGL (SDF/raymarching)** independente da versão 2D, com `appId` 
 Execute `supabase/schema.sql` no seu projeto Supabase (ele cria `daily_scores_3d`, separado da versão 2D) e preencha `SUPABASE_URL` e `SUPABASE_ANON_KEY` em `js/config.js`.
 
 ## 5. Política de Privacidade & Textos da Loja
-- Troque `seu-email@exemplo.com` em `privacy.html` e hospede em HTTPS.
+- A política em `privacy.html` usa o e-mail de suporte `guilhermelobo9@gmail.com`; hospede-a em HTTPS.
 - Copie título, descrições e tags prontos em `PLAY_STORE_LISTING.md`.
