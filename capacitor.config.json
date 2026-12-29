@@ -2,7 +2,6 @@
   "appId": "com.guilhermelobo.corteexato3d",
   "appName": "Corte Exato 3D",
   "webDir": "www",
-  "bundledWebRuntime": false,
   "server": { "androidScheme": "https" },
   "android": { "backgroundColor": "#FFF6EB", "allowMixedContent": false, "captureInput": true, "webContentsDebuggingEnabled": false },
   "plugins": {
