@@ -52,6 +52,7 @@
     g.connect(c.destination);
     osc.start(now);
     osc.stop(now + dur + 0.02);
+    osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch {} };
   }
 
   function juicyNoise(dur = 0.14, pitch = 1900) {
@@ -74,6 +75,7 @@
     g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
     src.connect(f); f.connect(g); g.connect(c.destination);
     src.start();
+    src.onended = () => { try { src.disconnect(); f.disconnect(); g.disconnect(); } catch {} };
   }
 
   window.CorteExato3D.audio = {

@@ -291,6 +291,35 @@
 
   function esc(s) { return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
+  function rankMedal(i) { return i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : String(i + 1); }
+
+  function localBestRows(num) {
+    return (data.localHistory || []).slice(0, 12).map((it, i) => (
+      `<div class="rank-row me${i < 3 ? ' top' : ''}"><div class="rank-pos">${rankMedal(i)}</div><div class="rank-info"><div class="rank-name">${esc(data.playerName || 'Você')} · ${it.mode === 'daily' ? `Diário #${it.dailyNumber || num}` : 'Infinito'}</div><div class="rank-sub">${it.emojis ? esc(it.emojis) + ' · ' : ''}Erro médio ${it.avgErr ?? '—'}%</div></div><div class="rank-score">${it.score}</div></div>`
+    )).join('');
+  }
+
+  function localDailyRows() {
+    return Object.entries(data.dailyResults || {})
+      .map(([date, it]) => ({ date, ...(it || {}) }))
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+      .slice(0, 10)
+      .map((it, i) => (
+        `<div class="rank-row me${i < 3 ? ' top' : ''}"><div class="rank-pos">${rankMedal(i)}</div><div class="rank-info"><div class="rank-name">Diário #${esc(it.dailyNumber || ST.getDailyNumber(it.date))} · ${esc(it.date)}</div><div class="rank-sub">${it.emojis ? esc(it.emojis) + ' · ' : ''}Rank ${esc(it.rank || '—')} · Δ ${it.avgErr ?? '—'}%</div></div><div class="rank-score">${it.score ?? 0}</div></div>`
+      )).join('');
+  }
+
+  function renderLocalRanking(note, list, num, extraNote) {
+    note.textContent = extraNote || 'Ranking local (neste aparelho)';
+    const best = localBestRows(num);
+    const dailies = localDailyRows();
+    if (!best && !dailies) {
+      list.innerHTML = '<div class="rank-empty">Fatie algumas frutas 3D para registrar seu primeiro placar neste aparelho.</div>';
+      return;
+    }
+    list.innerHTML = `${best ? `<div class="rank-section">Melhores placares</div>${best}` : ''}${dailies ? `<div class="rank-section">Desafios diários</div>${dailies}` : ''}`;
+  }
+
   async function openRankingModal() {
     A.click();
     const today = ST.getTodayKey(), num = ST.getDailyNumber(today);
@@ -298,19 +327,19 @@
     const note = $('rankingStatusNote'), list = $('rankingList');
     modalRanking.classList.remove('hidden');
     if (!LB.getConfig().configured) {
-      note.innerHTML = 'Modo local ativo (seus melhores placares). Configure o Supabase em <code>js/config.js</code> para liberar o <strong>Ranking Mundial 3D</strong>.';
-      const items = (data.localHistory || []).slice(0, 12);
-      if (!items.length) { list.innerHTML = '<div class="rank-empty">Fatie algumas frutas 3D para registrar seu primeiro placar!</div>'; return; }
-      list.innerHTML = items.map((it, i) => `<div class="rank-row me${i < 3 ? ' top' : ''}"><div class="rank-pos">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</div><div class="rank-info"><div class="rank-name">${esc(data.playerName || 'Você')} · ${it.mode === 'daily' ? `Diário #${it.dailyNumber || num}` : 'Infinito'}</div><div class="rank-sub">${it.emojis ? esc(it.emojis) + ' · ' : ''}Erro médio ${it.avgErr ?? '—'}%</div></div><div class="rank-score">${it.score}</div></div>`).join('');
+      renderLocalRanking(note, list, num);
       return;
     }
     note.textContent = 'Carregando placar mundial 3D...';
     list.innerHTML = '<div class="rank-empty">⏳ Buscando...</div>';
     const res = await LB.fetchDailyLeaderboard(today, 25);
-    if (!res.ok) { note.textContent = 'Erro ao conectar ao ranking online.'; list.innerHTML = '<div class="rank-empty">Verifique as chaves do Supabase.</div>'; return; }
+    if (!res.ok) {
+      renderLocalRanking(note, list, num, 'Ranking local (neste aparelho)');
+      return;
+    }
     note.textContent = `🌍 Ranking Mundial 3D · #${num}`;
     if (!res.rows.length) { list.innerHTML = '<div class="rank-empty">Ninguém jogou hoje ainda. Seja o #1!</div>'; return; }
-    list.innerHTML = res.rows.map((r, i) => `<div class="rank-row${r.player_id === res.myId ? ' me' : ''}${i < 3 ? ' top' : ''}"><div class="rank-pos">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</div><div class="rank-info"><div class="rank-name">${esc(r.player_name)}${r.player_id === res.myId ? ' (você)' : ''}</div><div class="rank-sub">${esc(r.emojis || '')} · Rank ${esc(r.rank_letter)} · Δ ${r.avg_err ?? 0}%</div></div><div class="rank-score">${r.score}</div></div>`).join('');
+    list.innerHTML = res.rows.map((r, i) => `<div class="rank-row${r.player_id === res.myId ? ' me' : ''}${i < 3 ? ' top' : ''}"><div class="rank-pos">${rankMedal(i)}</div><div class="rank-info"><div class="rank-name">${esc(r.player_name)}${r.player_id === res.myId ? ' (você)' : ''}</div><div class="rank-sub">${esc(r.emojis || '')} · Rank ${esc(r.rank_letter)} · Δ ${r.avg_err ?? 0}%</div></div><div class="rank-score">${r.score}</div></div>`).join('');
   }
 
   async function handleReplay() {
@@ -358,7 +387,12 @@
   btnRecHud.addEventListener('click', () => {
     A.click();
     if (recorder.isRecording()) recorder.stop();
-    else { const r = recorder.start(); showToast(r.ok ? 'Gravando replay 3D... 🔴' : 'Gravação não suportada neste navegador'); }
+    else {
+      game.setRecording(true);
+      const r = recorder.start();
+      if (!r.ok) game.setRecording(false);
+      showToast(r.ok ? 'Gravando replay 3D... 🔴' : 'Gravação não suportada neste navegador');
+    }
   });
   btnDownloadReplay.addEventListener('click', handleReplay);
   btnHudSaveReplay.addEventListener('click', handleReplay);

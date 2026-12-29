@@ -1366,7 +1366,7 @@ body[data-theme="gold"] .result-best-tag {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 320px;
+  max-height: 380px;
   overflow-y: auto;
 }
 .rank-row {
@@ -1411,6 +1411,14 @@ body[data-theme="gold"] .result-best-tag {
   font-weight: 600;
   color: var(--ink-muted);
   padding: 20px 12px;
+}
+.rank-section {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  padding: 6px 4px 0;
 }
 
 /* Temas */

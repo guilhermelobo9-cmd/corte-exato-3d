@@ -591,51 +591,84 @@
   }
 
   function createWebGL3DRenderer(canvas) {
+    // preserveDrawingBuffer stays false: replay/share copy the canvas in the same frame after render.
     const gl = canvas.getContext('webgl', {
-      alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance',
-    }) || canvas.getContext('experimental-webgl', { preserveDrawingBuffer: true });
+      alpha: false, antialias: false, preserveDrawingBuffer: false, powerPreference: 'high-performance',
+    }) || canvas.getContext('experimental-webgl', { preserveDrawingBuffer: false });
     if (!gl) return null;
-    canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
 
-    const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
-    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
-    if (!vs || !fs) return null;
-    const prog = gl.createProgram();
-    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.error('Program error:', gl.getProgramInfoLog(prog)); return null; }
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const aPos = gl.getAttribLocation(prog, 'aPos');
-    gl.useProgram(prog);
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-
+    let prog = null, buf = null, vs = null, fs = null, aPos = -1;
     const locs = {};
-    ['uRes','uTime','uFruitType','uTheme','uFever','uSliced','uScale','uZoom','uBounceColor','uCamCenter','uPosA','uPosB','uRotA','uRotB','uCutPointLocal','uCutNormalLocal','uMissSide'].forEach((n) => {
-      locs[n] = gl.getUniformLocation(prog, n);
+    let lastW = 390, lastH = 844, qualityScale = 1.0;
+    let contextLost = false;
+    const UNIFORMS = ['uRes','uTime','uFruitType','uTheme','uFever','uSliced','uScale','uZoom','uBounceColor','uCamCenter','uPosA','uPosB','uRotA','uRotB','uCutPointLocal','uCutNormalLocal','uMissSide'];
+
+    function releaseGpu() {
+      if (buf) { try { gl.deleteBuffer(buf); } catch {} buf = null; }
+      if (prog) { try { gl.deleteProgram(prog); } catch {} prog = null; }
+      if (vs) { try { gl.deleteShader(vs); } catch {} vs = null; }
+      if (fs) { try { gl.deleteShader(fs); } catch {} fs = null; }
+    }
+
+    function setupGpu() {
+      releaseGpu();
+      vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+      fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+      if (!vs || !fs) return false;
+      prog = gl.createProgram();
+      gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.error('Program error:', gl.getProgramInfoLog(prog)); return false; }
+      gl.detachShader(prog, vs); gl.detachShader(prog, fs);
+      gl.deleteShader(vs); gl.deleteShader(fs);
+      vs = null; fs = null;
+
+      buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      aPos = gl.getAttribLocation(prog, 'aPos');
+      gl.useProgram(prog);
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+      UNIFORMS.forEach((n) => { locs[n] = gl.getUniformLocation(prog, n); });
+      return true;
+    }
+
+    if (!setupGpu()) return null;
+
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      contextLost = true;
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      contextLost = false;
+      if (setupGpu()) applySize(true);
     });
 
-    let lastW = 390, lastH = 844, qualityScale = 1.0;
-
-    function applySize() {
+    function applySize(force) {
       // Mobile turbo: dpr <= 1.0 * qualityScale (>= 0.72) -> fluido sem serrilhado forte
       const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
       const baseDpr = isMobile ? Math.min(window.devicePixelRatio || 1, 1.0) : Math.min(window.devicePixelRatio || 1, 1.25);
       const eff = Math.max(0.7, baseDpr * qualityScale);
-      canvas.width = Math.max(1, Math.round(lastW * eff));
-      canvas.height = Math.max(1, Math.round(lastH * eff));
+      const w = Math.max(1, Math.round(lastW * eff));
+      const h = Math.max(1, Math.round(lastH * eff));
+      if (!force && canvas.width === w && canvas.height === h) {
+        gl.viewport(0, 0, w, h);
+        return;
+      }
+      canvas.width = w;
+      canvas.height = h;
       gl.viewport(0, 0, canvas.width, canvas.height);
     }
 
-    function resize(cssW, cssH) { lastW = cssW; lastH = cssH; applySize(); }
+    function resize(cssW, cssH) { lastW = cssW; lastH = cssH; applySize(false); }
     function setQuality(q) {
-      const nq = Math.max(0.72, Math.min(1.0, q));
-      if (Math.abs(nq - qualityScale) > 0.04) { qualityScale = nq; applySize(); }
+      // Only step down: raising quality reallocates the drawing buffer and hitchs mid-range phones.
+      const nq = Math.max(0.72, Math.min(qualityScale, q));
+      if (qualityScale - nq > 0.04) { qualityScale = nq; applySize(false); }
     }
 
     function render(state) {
+      if (contextLost || !prog) return;
       gl.useProgram(prog);
       gl.uniform2f(locs.uRes, canvas.width, canvas.height);
       gl.uniform1f(locs.uTime, state.time);
@@ -658,7 +691,7 @@
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
-    return { gl, resize, setQuality, getQuality: () => qualityScale, render };
+    return { gl, resize, setQuality, getQuality: () => qualityScale, render, isContextLost: () => contextLost };
   }
 
   function screenToWorldRay(sx, sy, width, height, camOffsetY, zoom = 1.0) {
