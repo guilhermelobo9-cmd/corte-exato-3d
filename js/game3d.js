@@ -96,6 +96,10 @@
     let isRecording = false, recCanvas = null, recCtx = null;
     function ensureRecCanvas() {
       if (!recCanvas) { recCanvas = document.createElement('canvas'); recCtx = recCanvas.getContext('2d'); }
+      if (!isRecording) {
+        if (recCanvas.width !== 2 || recCanvas.height !== 2) { recCanvas.width = 2; recCanvas.height = 2; }
+        return recCanvas;
+      }
       const rw = Math.max(1, Math.round(width));
       const rh = Math.max(1, Math.round(height));
       if (recCanvas.width !== rw || recCanvas.height !== rh) { recCanvas.width = rw; recCanvas.height = rh; }
@@ -127,12 +131,17 @@
     }
 
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
       width = glCanvas.clientWidth || window.innerWidth;
       height = glCanvas.clientHeight || window.innerHeight;
       if (renderer) renderer.resize(width, height);
-      fxCanvas.width = Math.max(1, Math.round(width * dpr));
-      fxCanvas.height = Math.max(1, Math.round(height * dpr));
+      const fw = Math.max(1, Math.round(width * dpr));
+      const fh = Math.max(1, Math.round(height * dpr));
+      if (fxCanvas.width !== fw || fxCanvas.height !== fh) {
+        fxCanvas.width = fw;
+        fxCanvas.height = fh;
+      }
       fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       updateCameraAndScale();
     }
@@ -477,6 +486,9 @@
         p.x += p.vx * simDt; p.y += p.vy * simDt;
         if (p.age >= p.life) particles.splice(i, 1);
       }
+      if (particles.length > 140) particles.splice(0, particles.length - 140);
+      if (rings.length > 12) rings.splice(0, rings.length - 12);
+      if (floaters.length > 16) floaters.splice(0, floaters.length - 16);
       for (let i = rings.length - 1; i >= 0; i--) {
         const r = rings[i]; r.age += dt; const pr = r.age / r.life;
         r.r = 14 + (r.maxR - 14) * (1 - Math.pow(1 - pr, 3));
@@ -759,7 +771,15 @@
       }
     }
 
+    const isMobileUa = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    const minFrameMs = isMobileUa ? 1000 / 30 : 0;
+    let lastDrawAt = 0;
+
     function loop(now) {
+      rafId = requestAnimationFrame(loop);
+      if (document.hidden) { lastTime = now; return; }
+      if (minFrameMs && now - lastDrawAt < minFrameMs - 0.5) return;
+      lastDrawAt = now;
       if (!lastTime) lastTime = now;
       const raw = (now - lastTime) / 1000; lastTime = now;
       // Auto-ajusta resolução WebGL se o celular cair abaixo de ~35fps
@@ -769,17 +789,16 @@
           const avgMs = (fpsAccum / fpsFrames) * 1000;
           const q = renderer.getQuality();
           if (avgMs > 30 && q > 0.72) renderer.setQuality(q - 0.1);
-          else if (avgMs < 18 && q < 1.0) renderer.setQuality(q + 0.08);
           fpsAccum = 0; fpsFrames = 0;
         }
       }
       update(raw); draw();
-      rafId = requestAnimationFrame(loop);
     }
 
     function init() {
       resize();
       window.addEventListener('resize', resize);
+      document.addEventListener('visibilitychange', () => { lastTime = performance.now(); lastDrawAt = 0; });
       lastTime = performance.now();
       rafId = requestAnimationFrame(loop);
     }
@@ -788,7 +807,11 @@
       init, setTheme, start, revive, pause, resume, goMenu, revealZenIdeal, skipZenRound,
       setAccessibility: (opts) => { a11y = Object.assign({}, a11y, opts); },
       getRecordCanvas: ensureRecCanvas,
-      setRecording: (v) => { isRecording = !!v; if (isRecording) ensureRecCanvas(); },
+      setRecording: (v) => {
+        isRecording = !!v;
+        ensureRecCanvas();
+        if (!isRecording && recCanvas) { recCanvas.width = 2; recCanvas.height = 2; }
+      },
       getPhase: () => phase,
       hasWebGL: () => !!renderer,
     };
