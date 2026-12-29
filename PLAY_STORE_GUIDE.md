@@ -9,13 +9,15 @@ Edição **3D WebGL (SDF/raymarching)** independente da versão 2D, com `appId` 
 
 ## 2. Gerar `.aab` oficial para a Google Play Store (Capacitor + Android Studio)
 1. Confirme o `appId` `com.guilhermelobo.corteexato3d` em `capacitor.config.json`.
-2. Instale e sincronize:
+2. Use **Node.js 22+** e **JDK 21**. O projeto Android é gerado pelo Capacitor 8 com `minSdkVersion = 24`, `compileSdkVersion = 36` e `targetSdkVersion = 36` (exigência atual da Google Play para apps novos).
+3. Instale e sincronize:
    ```bash
    npm install
    npm run android:add
    ```
-3. Exporte os PNGs em `store-assets/export-pngs.html` (`512×512`, `1024×1024` e `1024×500`).
-4. Abra no Android Studio (`npm run android:open`) → **Build → Generate Signed Bundle / APK → Android App Bundle (`.aab`)**.
+4. Exporte os PNGs em `store-assets/export-pngs.html` (`512×512`, `1024×1024` e `1024×500`).
+5. Abra no Android Studio (`npm run android:open`) → **Build → Generate Signed Bundle / APK → Android App Bundle (`.aab`)**.
+6. O workflow `.github/workflows/build-aab.yml` gera a pasta `android/` no CI, fixa esses valores de SDK e produz o AAB assinado.
 
 ## 3. Ativar Anúncios Reais (Google AdMob)
 1. Crie um app **separado** no AdMob para o **Corte Exato 3D** e crie um bloco **Premiado (Rewarded)**.

@@ -37,10 +37,10 @@ jobs:
             echo "SIGNED=true" >> "$GITHUB_ENV"
           fi
 
-      - name: Configurar Node.js 20
+      - name: Configurar Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Configurar Java 21
         uses: actions/setup-java@v4
@@ -58,6 +58,18 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+
+      - name: Fixar SDK Android (min 24, compile/target 36)
+        run: |
+          VARS="android/variables.gradle"
+          test -f "$VARS"
+          sed -i -E 's/minSdkVersion[[:space:]]*=[[:space:]]*[0-9]+/minSdkVersion = 24/' "$VARS"
+          sed -i -E 's/compileSdkVersion[[:space:]]*=[[:space:]]*[0-9]+/compileSdkVersion = 36/' "$VARS"
+          sed -i -E 's/targetSdkVersion[[:space:]]*=[[:space:]]*[0-9]+/targetSdkVersion = 36/' "$VARS"
+          grep -E 'minSdkVersion|compileSdkVersion|targetSdkVersion' "$VARS"
+          grep -q 'minSdkVersion = 24' "$VARS"
+          grep -q 'compileSdkVersion = 36' "$VARS"
+          grep -q 'targetSdkVersion = 36' "$VARS"
 
       - name: Gerar ícones nativos Android personalizados (3D)
         run: |
